@@ -22,7 +22,16 @@ tests:
       - name: Nothing more and nothing less
         api: GET ${API_URL}/products/3
         expect:
-          body: { exactly: { id: 3, name: Milk jug, price: 9, stock: 45, tags: [tea] } }
+          body.tags: [tea]
+          body:
+            exactly:
+              id: 3
+              name: Milk jug
+              kind: Tea
+              price: 9
+              stock: 45
+              tags: [tea]
+              about: "Small, light and easy to pour from."
 
   - name: Dates, emails and other shapes
     steps:

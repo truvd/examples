@@ -1,63 +1,79 @@
-name: One of everything on a page
+name: Everything a page can have
+description: Boxes of the browser, files, tips, themes, things that come later and the size of a phone.
 setup:
   - use: shared/open-shop
 
 tests:
+  - name: A review with a photo
+    steps:
+      - name: Write it
+        browser:
+          - open: "${APP_URL}/products/7"
+          - fill: { Your name: "Kim ${random}" }
+          - select: { Stars: "4" }
+          - type: { Your review: Big enough }
+          - see: 190 characters left
+          - upload: { Photo: shop/mug.png }
+          - click: Send review
+
+      - name: It is there a moment later
+        browser:
+          - see: Kim ${random}
+          - see: role=img[name="Photo of Kim ${random}"]
+
   - name: A box that the browser opens
     steps:
+      - name: Sam signs in
+        api: POST ${API_URL}/sign-in
+        body: { email: sam@example.com, password: "${PASSWORD}" }
+
       - name: Cancel changes nothing
         browser:
-          - open: "${APP_URL}/playground"
-          - click: Change your name
-          - dismiss: Your name?
-          - see: Hello, nobody
+          - open: "${APP_URL}/account"
+          - click: Change name
+          - dismiss: What should we call you?
+          - see: Welcome back, Sam
 
       - name: An answer is used
         browser:
-          - click: Change your name
-          - answer: { "Your name?": Sam }
-          - see: Hello, Sam
-        expect: { session_storage.name: Sam }
+          - click: Change name
+          - answer: { "What should we call you?": Sammy }
+          - see: Hello, Sammy
+        expect: { session_storage.nickname: Sammy }
 
-  - name: The page remembers the theme
+  - name: The shop remembers the theme
     steps:
       - name: Start in the dark
         browser:
-          - open: "${APP_URL}/playground"
+          - open: "${APP_URL}"
           - local_storage: { theme: dark }
-          - open: "${APP_URL}/playground"
-          - see: css=body.dark
-          - click: Dark or light
+          - open: "${APP_URL}"
+          - see: css=html.dark
+          - screenshot
+          - click: Theme
         expect: { local_storage.theme: light }
 
-  - name: Pointing, typing and choosing a file
+  - name: A tip shows when you point at it
     steps:
-      - name: Do each of them
+      - name: Point at the shipping
         browser:
-          - open: "${APP_URL}/playground"
-          - not_see: Mugs love you too
-          - hover: Point at me
-          - see: Mugs love you too
-          - type: { Letters: abc }
-          - see: 3 keys
-          - press: Tab
-          - upload: { Photo: shop/mug.png }
-          - see: You chose mug.png
+          - open: "${APP_URL}/products/1"
+          - click: Add to cart
+          - see: Blue mug is in your cart
+          - open: "${APP_URL}/cart"
+          - not_see: Free above €50
+          - hover: Shipping
+          - see: Free above €50
 
-  - name: Something that comes later
+  - name: The shop fits a phone
     steps:
-      - name: Truvd waits for the reviews on its own
-        browser:
-          - open: "${APP_URL}/playground"
-          - click: Load reviews
-          - see: Best mug ever
-
-  - name: The page fits a phone
-    steps:
-      - name: A phone shows a hint
+      - name: The filters are behind a button
         browser:
           - open: "${APP_URL}"
-          - not_see: Swipe to see more
+          - not_see: role=button[name="Filters"]
           - size: phone
-          - see: Swipe to see more
+          - not_see: role=button[name="Coffee"]
+          - click: Filters
+          - click: role=button[name="Coffee"]
+          - see: 3 products
           - screenshot

@@ -9,7 +9,7 @@ steps:
   - name: Order a tea pot
     api: POST ${API_URL}/orders
     auth: { bearer: "${token}" }
-    body: { product_id: 2 }
+    body: { items: [{ product_id: 2 }] }
     expect: { status: 201, body.state: new }
     save: { order: body.id }
 

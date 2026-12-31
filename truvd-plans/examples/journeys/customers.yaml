@@ -23,7 +23,7 @@ tests:
     steps:
       - name: Look at the products
         api: GET ${API_URL}/products
-        expect: { status: 200, body.count: 4 }
+        expect: { status: 200, body.count: 8 }
 
       - name: Look at the blue mug
         api: GET ${API_URL}/products/1
@@ -42,7 +42,7 @@ tests:
       - name: Order the mugs
         api: POST ${API_URL}/orders
         auth: { bearer: "${token}" }
-        body: { product_id: 1, count: "${count}", country: "${country}" }
+        body: { items: [{ product_id: 1, count: "${count}" }], country: "${country}" }
         expect: { status: 201, body.total: "${total}", body.state: new }
         save: { order: body.id }
 

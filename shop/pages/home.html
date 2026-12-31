@@ -1,19 +1,16 @@
-<h1>Mugs and more</h1>
-<label>Search <input id="search" type="search"></label>
-<p id="count"></p>
-<ul>{{products_html}}</ul>
-<p class="phone-only">Swipe to see more</p>
-<script>
-  const search = document.querySelector("#search"), products = [...document.querySelectorAll(".product")];
-  function show() {
-    let left = 0;
-    for (const product of products) {
-      const fits = product.textContent.toLowerCase().includes(search.value.toLowerCase());
-      product.style.display = fits ? "" : "none";
-      left += fits;
-    }
-    document.querySelector("#count").textContent = `${left} ${left === 1 ? "product" : "products"}`;
-  }
-  search.addEventListener("input", show);
-  show();
-</script>
+<section class="hero">
+  <div>
+    <h1>Good mornings start here</h1>
+    <p>Mugs, pots and cups for slow coffee and strong tea. Shipping is free above €50.</p>
+    <a class="button" href="#products">See everything</a>
+  </div>
+  <img src="/files/espresso-set.svg" alt="Two small coffee cups">
+</section>
+<section class="tools" id="products">
+  <button class="plain phone-only" id="filters" type="button">Filters</button>
+  <div class="kinds">{{kinds_html}}</div>
+  <label>Search <input id="search" type="search" autocomplete="off"></label>
+  <label>Sort <select id="sort"><option value="">Our favourites</option><option value="price">Lowest price</option><option value="name">Name</option></select></label>
+</section>
+<p class="quiet" id="left" role="status"></p><br>
+<ul class="products">{{products_html}}</ul>

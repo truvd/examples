@@ -12,7 +12,7 @@ tests:
             sorted: { by: price, order: up }
             unique: id
             every: { price: { above: 0 } }
-          body.items.length: 4
+          body.items.length: 8
           "body.items[0].name": Milk jug
 
   - name: The right ones are there

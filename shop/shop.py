@@ -33,14 +33,21 @@ PORT = 4711
 ADDRESS = f"http://localhost:{PORT}"
 
 PRODUCTS = [
-    {"id": 1, "name": "Blue mug", "price": 12.5, "stock": 80, "tags": ["mug", "gift"]},
-    {"id": 2, "name": "Tea pot", "price": 34, "stock": 30, "tags": ["tea", "gift"]},
-    {"id": 3, "name": "Milk jug", "price": 9, "stock": 45, "tags": ["tea"]},
-    {"id": 4, "name": "Gold cup", "price": 120, "stock": 0, "tags": ["mug"]},
+    {"id": 1, "name": "Blue mug", "kind": "Mugs", "price": 12.5, "stock": 80, "tags": ["mug", "gift"], "about": "Holds a big coffee and keeps it warm. The one we use ourselves."},
+    {"id": 2, "name": "Tea pot", "kind": "Tea", "price": 34, "stock": 30, "tags": ["tea", "gift"], "about": "Enough for four cups. The spout does not drip."},
+    {"id": 3, "name": "Milk jug", "kind": "Tea", "price": 9, "stock": 45, "tags": ["tea"], "about": "Small, light and easy to pour from."},
+    {"id": 4, "name": "Gold cup", "kind": "Mugs", "price": 120, "stock": 0, "tags": ["mug"], "about": "Painted by hand, and gone in a day."},
+    {"id": 5, "name": "Travel cup", "kind": "Coffee", "price": 22, "stock": 60, "tags": ["coffee"], "about": "Closes tight, and fits under most machines."},
+    {"id": 6, "name": "Espresso set", "kind": "Coffee", "price": 28, "stock": 25, "tags": ["coffee", "gift"], "about": "Two small cups with saucers, for two."},
+    {"id": 7, "name": "Big bowl", "kind": "Mugs", "price": 16, "stock": 40, "tags": ["mug"], "about": "For soup, for cereal, or for a very long morning."},
+    {"id": 8, "name": "French press", "kind": "Coffee", "price": 45, "stock": 18, "tags": ["coffee"], "about": "Makes a whole pot in four minutes."},
 ]
+COLORS = ["#c9d9ff", "#c3e6d6", "#ffd9cc", "#fbe3ae", "#d5dbe0", "#fff0d9", "#d7ecdb", "#f7d9b8"]  # behind the picture of each
 COUNTRIES = {"France": 4.5, "Canada": 9, "Japan": 12}
 
 signed_in = {}  # token: email
+carts = {}  # token: {"items": {product id: count}, "coupon": code}
+reviews = {}  # product id: what people wrote, newest first
 report_tries = {}  # name: how often someone asked for it
 
 
@@ -59,10 +66,12 @@ def run_sql(sql, values=()):
 
 
 def make_tables():
-    run_sql("""create table if not exists orders (id integer primary key autoincrement, email text, product text, count integer,
-        total real, country text, state text, placed text)""")
+    run_sql("""create table if not exists orders (id integer primary key autoincrement, email text, total real, country text,
+        state text, placed text)""")
+    run_sql("create table if not exists order_items (order_id integer, product text, count integer, price real)")
     run_sql("create table if not exists payments (id integer primary key autoincrement, order_id integer, amount real)")
     run_sql("create table if not exists coupons (id integer primary key autoincrement, code text unique, percent integer)")
+    run_sql("insert or ignore into coupons (code, percent) values ('WELCOME10', 10)")
 
 
 # --- What the shop can do. Each returns a status and an answer ---
@@ -72,7 +81,7 @@ routes = []
 
 def route(method, path):
     """Says which function answers, as in route("GET", "/api/orders/{id}")."""
-    pattern = re.compile("^" + path.replace("{id}", r"(\d+)") + "$")
+    pattern = re.compile("^" + path.replace("{id}", r"(\d+)").replace("{name}", r"([\w.-]+)") + "$")
     return lambda action: routes.append((method, pattern, action)) or action
 
 
@@ -95,10 +104,21 @@ def products(request):
     return 200, {"count": len(found), "items": found}
 
 
+def product_with(number):
+    return next((p for p in PRODUCTS if str(p["id"]) == str(number)), None)
+
+
 @route("GET", "/api/products/{id}")
 def product(request, number):
-    found = next((p for p in PRODUCTS if p["id"] == int(number)), None)
+    found = product_with(number)
     return (200, found) if found else (404, {"error": "There is no such product"})
+
+
+@route("GET", "/api/products/{id}/reviews")
+def product_reviews(request, number):
+    time.sleep(0.8)  # so there is something to wait for
+    always = {"name": "Alma", "stars": 5, "text": "Best morning ever.", "photo": None}
+    return 200, {"items": reviews.get(int(number), []) + [always]}
 
 
 @route("GET", "/api/price")
@@ -126,7 +146,7 @@ def sign_in(request):
         return 401, {"error": "Write the code of your authenticator app", "next": "code"}
     token = secrets.token_hex(12)
     signed_in[token] = address
-    request.cookies = [f"session={token}; Path=/; HttpOnly"]
+    request.cookies.append(f"session={token}; Path=/; HttpOnly")
     return 200, {"token": token, "user": {"name": PEOPLE.get(address, "Guest"), "email": address}}
 
 
@@ -140,34 +160,53 @@ def me(request):
 @needs_account
 def orders(request):
     rows, _, _ = run_sql("select * from orders where email = ? order by id desc limit 50", (request.person,))
-    return 200, {"count": len(rows), "items": rows}
+    return 200, {"count": len(rows), "items": [{**row, "items": items_of(row["id"])} for row in rows]}
 
 
 @route("POST", "/api/orders")
 @needs_account
 def place_order(request):
-    status, answer = save_order(request.person, request.body)
-    return status, answer
+    return save_order(request.person, request.body)
 
 
 def save_order(buyer, wish):
-    item = next((p for p in PRODUCTS if p["id"] == wish.get("product_id")), None)
-    count, country = wish.get("count", 1), wish.get("country", "France")
-    if not item:
-        return 404, {"error": "There is no such product"}
-    if item["stock"] == 0:
-        return 409, {"error": f"{item['name']} is sold out"}
-    if not isinstance(count, int) or not 1 <= count <= 20 or country not in COUNTRIES:
-        return 422, {"error": "Choose 1 to 20, and a country we ship to"}
-    total = item["price"] * count + (0 if item["price"] * count > 50 else COUNTRIES[country])
-    order = {"email": buyer, "product": item["name"], "count": count, "total": total, "country": country, "state": "new", "placed": now()}
-    _, number, _ = run_sql(f"insert into orders ({', '.join(order)}) values (?, ?, ?, ?, ?, ?, ?)", tuple(order.values()))
-    return 201, {"id": number, **order}
+    """Saves an order such as {"items": [{"product_id": 1, "count": 2}], "country": "France", "coupon": "WELCOME10"}."""
+    items, country = wish.get("items") or [], wish.get("country", "France")
+    lines = [(product_with(item.get("product_id")), item.get("count", 1)) for item in items]
+    if not lines or country not in COUNTRIES or not all(isinstance(count, int) and 1 <= count <= 20 for _, count in lines):
+        return 422, {"error": "Choose 1 to 20 of something, and a country we ship to"}
+    for item, _ in lines:
+        if not item:
+            return 404, {"error": "There is no such product"}
+        if item["stock"] == 0:
+            return 409, {"error": f"{item['name']} is sold out"}
+    order = {"email": buyer, "total": costs(lines, country, wish.get("coupon"))["total"], "country": country, "state": "new", "placed": now()}
+    _, number, _ = run_sql(f"insert into orders ({', '.join(order)}) values (?, ?, ?, ?, ?)", tuple(order.values()))
+    for item, count in lines:
+        run_sql("insert into order_items values (?, ?, ?, ?)", (number, item["name"], count, item["price"]))
+    return 201, {"id": number, **order, "items": items_of(number)}
+
+
+def costs(lines, country="France", coupon=None):
+    """What a list of products and counts costs, with discount and shipping."""
+    subtotal = sum(item["price"] * count for item, count in lines)
+    discount = round(subtotal * percent_of(coupon) / 100, 2)
+    shipping = 0 if subtotal - discount > 50 or not lines else COUNTRIES[country]
+    return {"subtotal": subtotal, "discount": discount, "shipping": shipping, "total": round(subtotal - discount + shipping, 2)}
+
+
+def percent_of(coupon):
+    rows, _, _ = run_sql("select percent from coupons where code = ?", (coupon or "",))
+    return rows[0]["percent"] if rows else 0
+
+
+def items_of(number):
+    return run_sql("select product, count, price from order_items where order_id = ?", (number,))[0]
 
 
 def order_of(request, number):
     rows, _, _ = run_sql("select * from orders where id = ? and email = ?", (number, request.person))
-    return rows[0] if rows else None
+    return {**rows[0], "items": items_of(number)} if rows else None
 
 
 @route("GET", "/api/orders/{id}")
@@ -211,7 +250,7 @@ def invoice(request, number):
 @route("POST", "/api/coupons")
 @needs_account
 def add_coupon(request):
-    code, percent = request.body.get("code"), request.body.get("percent")
+    code, percent = str(request.body.get("code")).upper(), request.body.get("percent")
     _, number, _ = run_sql("insert into coupons (code, percent) values (?, ?)", (code, percent))
     return 201, {"id": number, "code": code, "percent": percent}
 
@@ -223,10 +262,52 @@ def remove_coupon(request, number):
     return 200, {"ok": True}
 
 
+# --- The cart, which a cookie remembers ---
+
+def cart_of(request, make=False):
+    cookie = SimpleCookie(request.headers.get("Cookie")).get("cart")
+    token = cookie.value if cookie else ""
+    if token not in carts and make:
+        token = secrets.token_hex(12)
+        carts[token] = {"items": {}, "coupon": ""}
+        request.cookies.append(f"cart={token}; Path=/; HttpOnly")
+    return carts.get(token, {"items": {}, "coupon": ""})
+
+
+def lines_of(cart):
+    return [(product_with(number), count) for number, count in cart["items"].items()]
+
+
+def told(cart):
+    items = [{"product_id": item["id"], "name": item["name"], "count": count, "price": item["price"]} for item, count in lines_of(cart)]
+    return {"count": sum(cart["items"].values()), "items": items, "coupon": cart["coupon"], **costs(lines_of(cart), coupon=cart["coupon"])}
+
+
 @route("GET", "/api/cart")
-def cart(request):
-    rows, _, _ = run_sql("select percent from coupons where code = ?", (request.query.get("coupon", ""),))
-    return 200, {"total": 100 - (rows[0]["percent"] if rows else 0)}
+def show_cart(request):
+    return 200, told(cart_of(request))
+
+
+@route("POST", "/api/cart")
+def add_to_cart(request):
+    item, count = product_with(request.body.get("product_id")), request.body.get("count", 1)
+    if not item or not isinstance(count, int) or not 1 <= count <= 20:
+        return 422, {"error": "Choose 1 to 20 of something we have"}
+    if item["stock"] == 0:
+        return 409, {"error": f"{item['name']} is sold out"}
+    cart = cart_of(request, make=True)
+    cart["items"][item["id"]] = min(20, cart["items"].get(item["id"], 0) + count)
+    return 200, told(cart)
+
+
+@route("POST", "/api/cart/coupon")
+def use_coupon(request):
+    code = (request.body.get("coupon") or "").strip().upper()
+    if code and not percent_of(code):
+        return 404, {"error": "We don't know this coupon"}
+    cart = cart_of(request, make=True)
+    cart["coupon"] = code
+    return 200, told(cart)
 
 
 @route("POST", "/api/photos")
@@ -319,12 +400,14 @@ def welcome(right):
 
 # --- Pages ---
 
-def page(file, **values):
+def page(request, file, **values):
     """A page from the folder pages. Values are safe to show, those that end in _html are HTML already."""
-    text = (HERE / "pages" / f"{file}.html").read_text(encoding="utf-8")
-    for key, value in values.items():
-        text = text.replace("{{" + key + "}}", str(value) if key.endswith("_html") else html.escape(str(value)))
-    return (HERE / "pages" / "frame.html").read_text(encoding="utf-8").replace("{{page_html}}", text)
+    def fill(name, given):
+        text = (HERE / "pages" / f"{name}.html").read_text(encoding="utf-8")
+        safe = {key: str(value) if key.endswith("_html") else html.escape(str(value)) for key, value in given.items()}
+        return re.sub(r"{{(\w+)}}", lambda name: safe[name[1]], text)
+    in_cart = sum(cart_of(request)["items"].values()) or ""
+    return fill("frame", {"title": values.get("title") or file.replace("-", " ").capitalize(), "in_cart": in_cart, "page_html": fill(file, values)})
 
 
 def goes_to(request, place):
@@ -332,52 +415,132 @@ def goes_to(request, place):
     return 303, ""
 
 
+def picture(item):
+    return item["name"].lower().replace(" ", "-")
+
+
+def color(item):
+    return COLORS[item["id"] - 1]
+
+
+def money(amount):
+    return f"{amount:.2f}"
+
+
+@route("GET", "/files/{name}")
+def file(request, name):
+    path = HERE / "files" / name
+    if not path.is_file():
+        return 404, {"error": "There is nothing here"}
+    request.kind = {".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml"}[path.suffix] + "; charset=utf-8"
+    return 200, path.read_text(encoding="utf-8")
+
+
 @route("GET", "/")
 def home(request):
-    cards = "".join(f"""<li class="product"><b>{p['name']}</b> <span>{p['price']:.2f}</span>
-        {'<em>Sold out</em>' if p['stock'] == 0 else f'<a href="/buy?product={p["id"]}">Buy</a>'}</li>""" for p in PRODUCTS)
-    return 200, page("home", products_html=cards)
+    cards = "".join(f"""<li class="product" data-name="{p['name']}" data-kind="{p['kind']}" data-price="{p['price']}">
+        <a href="/products/{p['id']}" tabindex="-1" aria-hidden="true" style="background: {color(p)}"><img src="/files/{picture(p)}.svg" alt=""></a>
+        <div><h3><a href="/products/{p['id']}">{p['name']}</a></h3><small class="quiet">{p['kind']}</small>
+        <form class="add buy" data-id="{p['id']}" data-name="{p['name']}"><span class="price">€{money(p['price'])}</span>
+        <button {'disabled' if p['stock'] == 0 else ''}>{'Sold out' if p['stock'] == 0 else 'Add to cart'}</button></form></div></li>""" for p in PRODUCTS)
+    kinds = "".join(f'<button class="plain" type="button" aria-pressed="{str(kind == "All").lower()}">{kind}</button>' for kind in ["All", "Mugs", "Tea", "Coffee"])
+    return 200, page(request, "home", title="Mugs, pots and cups", products_html=cards, kinds_html=kinds)
 
 
-@route("GET", "/buy")
-def buy_page(request):
-    item = next((p for p in PRODUCTS if str(p["id"]) == request.query.get("product")), PRODUCTS[0])
+@route("GET", "/products/{id}")
+def product_page(request, number):
+    item = product_with(number)
+    if not item:
+        return 404, page(request, "message", title="We don't have that", text="Maybe we did once.", picture="big-bowl")
+    gone = item["stock"] == 0
+    return 200, page(request, "product", title=item["name"], name=item["name"], id=item["id"], about=item["about"], price=money(item["price"]), picture=picture(item),
+                     color=color(item), disabled="disabled" if gone else "", action="Sold out" if gone else "Add to cart", stock="None left" if gone else f"{item['stock']} in stock")
+
+
+@route("POST", "/products/{id}/reviews")
+def write_review(request, number):
+    photo = request.files.get("photo")
+    kept = f"data:{photo['kind']};base64,{b64encode(photo['data']).decode()}" if photo else None
+    review = {"name": request.form["name"], "stars": int(request.form["stars"]), "text": request.form["text"], "photo": kept}
+    reviews[int(number)] = [review] + reviews.get(int(number), [])[:19]
+    return goes_to(request, f"/products/{number}")
+
+
+@route("GET", "/cart")
+def cart_page(request, problem=""):
+    cart = cart_of(request)
+    if not cart["items"]:
+        return 200, page(request, "message", title="Your cart is empty", text="A blue mug would look good in it.", picture="blue-mug")
+    lines = "".join(f"""<div class="line"><img src="/files/{picture(p)}.svg" alt="" style="background: {color(p)}"><b>{p['name']}</b>
+        <form method="post" action="/cart"><input type="hidden" name="product" value="{p['id']}"><input name="count" type="number" min="1" max="20" value="{count}" aria-label="How many"></form>
+        <span class="price">€{money(p['price'] * count)}</span>
+        <form method="post" action="/cart"><input type="hidden" name="product" value="{p['id']}"><input type="hidden" name="count" value="0"><button class="link">Remove</button></form></div>""" for p, count in lines_of(cart))
+    sums = {key: money(value) for key, value in costs(lines_of(cart), coupon=cart["coupon"]).items()}
+    return 200, page(request, "cart", lines_html=lines, coupon=cart["coupon"], problem=problem, **sums)
+
+
+@route("POST", "/cart")
+def change_cart(request):
+    items, number, count = cart_of(request, make=True)["items"], int(request.form["product"]), min(20, int(request.form.get("count") or 0))
+    if count > 0 and product_with(number):
+        items[number] = count
+    else:
+        items.pop(number, None)
+    return goes_to(request, "/cart")
+
+
+@route("POST", "/cart/coupon")
+def coupon_form(request):
+    request.body = request.form
+    status, answer = use_coupon(request)
+    return goes_to(request, "/cart") if status == 200 else cart_page(request, answer["error"])
+
+
+@route("GET", "/checkout")
+def checkout_page(request, problem=""):
+    cart = cart_of(request)
+    if not cart["items"]:
+        return goes_to(request, "/cart")
     options = "".join(f"<option>{name}</option>" for name in COUNTRIES)
-    return 200, page("buy", product=item["name"], id=item["id"], countries_html=options)
+    lines = "".join(f"<p>{count} × {item['name']}</p>" for item, count in lines_of(cart))
+    sums = costs(lines_of(cart), coupon=cart["coupon"])
+    return 200, page(request, "checkout", email=request.person or "", countries_html=options, lines_html=lines, problem=problem, after=money(sums["subtotal"] - sums["discount"]))
 
 
-@route("POST", "/buy")
-def buy(request):
-    wish = {"product_id": int(request.form["product"]), "count": int(request.form.get("count") or 1), "country": request.form.get("country")}
-    status, answer = save_order(request.form.get("email", ""), wish)
+@route("POST", "/checkout")
+def checkout(request):
+    cart = cart_of(request)
+    items = [{"product_id": number, "count": count} for number, count in cart["items"].items()]
+    status, order = save_order(request.form.get("email", ""), {"items": items, "country": request.form.get("country"), "coupon": cart["coupon"]})
     if status != 201:
-        return status, page("message", title="That did not work", text=answer["error"])
+        return checkout_page(request, order["error"])
+    cart["items"], cart["coupon"] = {}, ""
     gift = " It is wrapped as a gift." if request.form.get("gift") else ""
-    return 200, page("message", title="Thank you", text=f"Order {answer['id']} is on its way to {answer['country']}. Total: {answer['total']:.2f}.{gift}")
+    text = f"Order {order['id']} is on its way to {order['country']}. The total is €{money(order['total'])}.{gift}"
+    return 200, page(request, "message", title="Thank you", text=text, picture="espresso-set")
 
 
 @route("GET", "/sign-in")
 def sign_in_page(request):
-    return 200, page("sign-in", problem="")
+    return 200, page(request, "sign-in", problem="")
 
 
 @route("POST", "/sign-in")
 def sign_in_form(request):
     request.body = request.form
     status, answer = sign_in(request)
-    if status != 200:
-        return status, page("sign-in", problem=answer["error"])
-    return goes_to(request, "/account")
+    return goes_to(request, "/account") if status == 200 else (status, page(request, "sign-in", problem=answer["error"]))
 
 
 @route("GET", "/account")
 def account(request):
     if not request.person:
         return goes_to(request, "/sign-in")
-    rows = "".join(f"""<tr><td>Order {o['id']}</td><td>{o['product']}</td><td>{o['total']:.2f}</td><td>{o['state']}</td><td><form method="post"
-        action="/account/cancel" onsubmit="return confirm('Cancel order {o['id']}?')"><input type="hidden" name="id" value="{o['id']}"><button>Cancel</button>
-        </form></td></tr>""" for o in orders(request)[1]["items"])
-    return 200, page("account", name=PEOPLE.get(request.person, "Guest"), orders_html=rows)
+    cards = "".join(f"""<div class="card order"><b>Order {o['id']}</b><span>{', '.join(f"{i['count']} × {i['product']}" for i in o['items'])}</span>
+        <span class="price">€{money(o['total'])}</span><span class="state">{o['state'].capitalize()}</span><form method="post" action="/account/cancel"
+        onsubmit="return confirm('Cancel order {o['id']}?')"><input type="hidden" name="id" value="{o['id']}"><button class="link">Cancel</button></form></div>"""
+        for o in orders(request)[1]["items"])
+    return 200, page(request, "account", name=PEOPLE.get(request.person, "Guest"), orders_html=cards or '<p class="quiet">You have no orders yet.</p>')
 
 
 @route("POST", "/account/cancel")
@@ -391,24 +554,19 @@ def cancel_form(request):
 def export(request):
     if not request.person:
         return goes_to(request, "/sign-in")
-    lines = ["id,product,total"] + [f"{o['id']},{o['product']},{o['total']}" for o in orders(request)[1]["items"]]
+    lines = ["order,product,count,price"] + [f"{o['id']},{i['product']},{i['count']},{i['price']}" for o in orders(request)[1]["items"] for i in o["items"]]
     request.kind = "text/csv"
     return 200, "\n".join(lines) + "\n"
 
 
-@route("GET", "/playground")
-def playground(request):
-    return 200, page("playground")
-
-
 @route("GET", "/broken")
 def broken(request):
-    return 200, page("broken")
+    return 200, page(request, "broken")
 
 
 @route("GET", "/phone")
 def phone(request):
-    return 200, page("message", title="Sam's phone", text=f"Your sign-in code is {SMS_CODE}")
+    return 200, page(request, "message", title="Sam's phone", text=f"Your sign-in code is {SMS_CODE}", picture="travel-cup")
 
 
 # --- Server ---

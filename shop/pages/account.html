@@ -1,3 +1,7 @@
-<h1>Welcome back, {{name}}</h1>
-<p><a href="/orders.csv" download="orders.csv">Export</a></p>
-<table>{{orders_html}}</table>
+<div class="between">
+  <h1 id="greeting">Welcome back, {{name}}</h1>
+  <button class="plain" id="rename" type="button">Change name</button>
+</div>
+<br>
+<div class="between"><h2>Your orders</h2><a href="/orders.csv" download="orders.csv">Export</a></div>
+<section class="orders">{{orders_html}}</section>

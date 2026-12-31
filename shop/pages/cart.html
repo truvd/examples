@@ -1,0 +1,19 @@
+<h1>Your cart</h1>
+<section class="split">
+  <div class="card">{{lines_html}}</div>
+  <div class="card">
+    <h2>Summary</h2>
+    <dl>
+      <dt>Products</dt><dd>€{{subtotal}}</dd>
+      <dt>Discount</dt><dd>−€{{discount}}</dd>
+      <dt><span class="tip" tabindex="0">Shipping<span>Free above €50, else €4.50 in France</span></span></dt><dd>€{{shipping}}</dd>
+      <dt class="total">Total</dt><dd class="total">€{{total}}</dd>
+    </dl>
+    <form method="post" action="/cart/coupon">
+      <label>Coupon <input name="coupon" value="{{coupon}}" autocomplete="off"></label>
+      <p class="problem">{{problem}}</p>
+      <button class="plain">Use coupon</button>
+    </form>
+    <br><a class="button" href="/checkout">Go to checkout</a>
+  </div>
+</section>

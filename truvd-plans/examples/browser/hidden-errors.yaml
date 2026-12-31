@@ -6,7 +6,7 @@ setup:
 tests:
   - name: The shop has no errors
     steps:
-      - name: Open the products
+      - name: Open the first page
         browser:
           - open: "${APP_URL}"
         expect: { errors.length: 0 }

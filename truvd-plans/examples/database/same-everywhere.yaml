@@ -5,14 +5,17 @@ setup:
 steps:
   - name: Sam orders on the page
     browser:
-      - open: "${APP_URL}/buy?product=2"
+      - open: "${APP_URL}/products/2"
+      - click: Add to cart
+      - see: Tea pot is in your cart
+      - open: "${APP_URL}/checkout"
       - fill: { Email: sam@example.com }
       - check: I agree to the terms
-      - click: Buy now
+      - click: Place order
       - see: Thank you
     save:
       order: { from: text, matches: 'Order (\d+)', convert: number }
-      on_page: { from: text, matches: 'Total: (\d+\.\d\d)', convert: number }
+      on_page: { from: text, matches: 'total is €(\d+\.\d\d)', convert: number }
 
   - name: Sam signs in
     api: POST ${API_URL}/sign-in

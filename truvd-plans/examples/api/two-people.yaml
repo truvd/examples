@@ -18,7 +18,7 @@ steps:
   - name: Sam places an order
     as: Sam
     api: POST ${API_URL}/orders
-    body: { product_id: 1 }
+    body: { items: [{ product_id: 1 }] }
     save: { order: body.id }
 
   - name: Sam can open it

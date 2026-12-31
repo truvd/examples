@@ -12,9 +12,20 @@ steps:
     expect: { status: 201 }
     save: { coupon: body.id }
 
-  - name: The cart is 10 percent cheaper
-    api: GET ${API_URL}/cart?coupon=TEST-${random}
-    expect: { body.total: 90 }
+  - name: Put two french presses in the cart
+    api: POST ${API_URL}/cart
+    body: { product_id: 8, count: 2 }
+    expect: { status: 200, body.total: 90 }
+
+  - name: The coupon makes them 10 percent cheaper
+    api: POST ${API_URL}/cart/coupon
+    body: { coupon: "TEST-${random}" }
+    expect: { status: 200, body.discount: 9, body.total: 81 }
+
+  - name: An unknown coupon changes nothing
+    api: POST ${API_URL}/cart/coupon
+    body: { coupon: not-a-coupon }
+    expect: { status: 404 }
 
 cleanup:
   - name: Remove the coupon

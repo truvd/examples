@@ -1,8 +1,10 @@
-<h1>Sign in</h1>
-<p class="problem">{{problem}}</p>
-<form method="post" action="/sign-in">
-  <label>Email <input name="email" value="sam@example.com"></label>
-  <label>Password <input name="password" type="password"></label>
-  <label>Code, if you have an authenticator app <input name="code" autocomplete="off"></label>
-  <button>Sign in</button>
-</form>
+<section class="narrow">
+  <h1>Sign in</h1>
+  <form class="card" method="post" action="/sign-in">
+    <p class="problem">{{problem}}</p>
+    <label>Email <input name="email" type="email" value="sam@example.com"></label>
+    <label>Password <input name="password" type="password"></label>
+    <label>Code, if you have an authenticator app <input name="code" autocomplete="off"></label>
+    <button>Sign in</button>
+  </form>
+</section>

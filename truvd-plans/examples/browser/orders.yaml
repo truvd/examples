@@ -10,15 +10,16 @@ steps:
 
   - name: And has an order
     api: POST ${API_URL}/orders
-    body: { product_id: 2 }
+    body: { items: [{ product_id: 2 }] }
     save: { order: body.id }
 
   - name: The page knows Lee, and the file has the order
     browser:
       - open: "${APP_URL}/account"
       - see: Welcome back, Lee
+      - screenshot
       - download: Export
-    expect: { download.name: orders.csv, download.text: { contains: "${order},Tea pot" } }
+    expect: { download.name: orders.csv, download.text: { contains: "${order},Tea pot,1,34" } }
 
   - name: Lee cancels it
     browser:

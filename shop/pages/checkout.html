@@ -1,0 +1,13 @@
+<a class="back" href="/cart">Back to your cart</a>
+<h1>Checkout</h1>
+<section class="split">
+  <form class="card" method="post" action="/checkout">
+    <label>Email <input name="email" type="email" value="{{email}}" required></label>
+    <label>Country <select name="country">{{countries_html}}</select></label>
+    <label class="tick"><input type="checkbox" name="gift"> Wrap it as a gift</label>
+    <label class="tick"><input type="checkbox" id="terms"> I agree to the terms</label>
+    <p class="problem">{{problem}}</p>
+    <button id="place" disabled>Place order</button>
+  </form>
+  <div class="card"><h2>Your order</h2><br>{{lines_html}}<dl><dt class="total">Products</dt><dd class="total">€{{after}}</dd></dl><small class="quiet">Shipping depends on the country</small></div>
+</section>

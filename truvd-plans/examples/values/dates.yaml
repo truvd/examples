@@ -8,7 +8,7 @@ steps:
   - name: Order a mug
     api: POST ${API_URL}/orders
     auth: { bearer: "${token}" }
-    body: { product_id: 1 }
+    body: { items: [{ product_id: 1 }] }
     expect: { body.placed: { near: { to: now, within: 1m }, above: "${now-1h}" } }
     save: { order: body.id }
 

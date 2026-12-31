@@ -10,7 +10,7 @@ tests:
       - name: Order a milk jug
         api: POST ${API_URL}/orders
         auth: { bearer: "${token}" }
-        body: { product_id: 3 }
+        body: { items: [{ product_id: 3 }] }
         save: { order: body.id }
 
       - name: The invoice is ready within 20 seconds

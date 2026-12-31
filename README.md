@@ -2,6 +2,8 @@
 
 Test plans to run, change and copy. They test a small shop with an API, web pages and a database, which is in this repo too. See [truvd.com](https://truvd.com) for what Truvd is.
 
+![The shop: a green banner with two cups, and mugs, pots and cups to buy](shop/shop.webp)
+
 ## Try them
 
 You need [Truvd](https://truvd.com/docs/install/), and Python 3 for the shop. There is nothing to set up: the plans open the shop themselves, on port 4711.
@@ -30,7 +32,8 @@ All plans are in `truvd-plans`. Begin with `examples/start-here`.
 | `api/two-people` | Be several people at once |
 | `api/coupon` | Clean up, also after a failure |
 | `api/photo`, `api/signed-message` | Send a file, and sign a message |
-| `browser/buy`, `browser/one-of-everything` | Use a page: forms, boxes, files, themes and the size of a phone |
+| `browser/buy` | Go through a shop, from the first page to the order |
+| `browser/one-of-everything` | Use boxes, files, tips, themes and the size of a phone |
 | `browser/orders` | Prepare with the API, and test the page |
 | `browser/authenticator` | Sign in with a code from an authenticator app |
 | `browser/hidden-errors` | Find script errors that nobody sees |

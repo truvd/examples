@@ -7,7 +7,7 @@ setup:
   - name: Two orders
     api: POST ${API_URL}/orders
     auth: { bearer: "${token}" }
-    body: { product_id: 1, count: 3 }
+    body: { items: [{ product_id: 1, count: 3 }] }
     times: 2
     expect: { statuses: [201, 201] }
 
@@ -16,7 +16,7 @@ tests:
     steps:
       - name: Look for them by email
         sqlite: shop
-        query: select product, count, total from orders where email = $1 order by id
+        query: select product, count, total from orders join order_items on order_id = id where email = $1
         params: ["db-${random}@example.com"]
         expect:
           rows: 2

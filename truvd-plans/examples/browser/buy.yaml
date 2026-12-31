@@ -1,38 +1,75 @@
-name: Buying on the page
-description: Uses the page by the words that people see on it.
+name: Buying in the shop
+description: Uses the pages by the words that people see on them, from the first page to the order.
 tags: [smoke]
 setup:
   - use: shared/open-shop
 
 tests:
-  - name: Sam buys two mugs as a gift
+  - name: Sam buys a gift with a coupon
     steps:
-      - name: Find the mug
+      - name: Find a tea pot
         browser:
           - open: "${APP_URL}"
-          - fill: { Search: mug }
+          - see: 8 products
+          - click: role=button[name="Tea"]
+          - see: 2 products
+          - fill: { Search: pot }
           - see: 1 product
-          - { click: Buy, in: Blue mug }
-          - see: Buy a Blue mug
+          - { click: Add to cart, in: Tea pot }
+          - see: Tea pot is in your cart
 
-      - name: Fill in the form
+      - name: Add two mugs from their own page
         browser:
-          - fill: { Email: sam@example.com, How many: "2" }
+          - open: "${APP_URL}"
+          - { click: 'role=link[name="Blue mug"]', in: Blue mug }
+          - see: The one we use ourselves
+          - fill: { How many: "2" }
+          - click: Add to cart
+          - see: Blue mug is in your cart
+          - screenshot
+
+      - name: Use a coupon
+        browser:
+          - open: "${APP_URL}/cart"
+          - fill: { Coupon: nothing }
+          - click: Use coupon
+          - see: We don't know this coupon
+          - fill: { Coupon: welcome10 }
+          - click: Use coupon
+          - has_value: { Coupon: WELCOME10 }
+          - screenshot
+        expect: { text: { contains: "€53.10" } }
+
+      - name: Check out
+        browser:
+          - click: Go to checkout
+          - fill: { Email: sam@example.com }
           - select: { Country: Canada }
           - check: Wrap it as a gift
-          - is_disabled: Buy now
+          - is_disabled: Place order
           - check: I agree to the terms
-          - is_enabled: Buy now
-          - screenshot
-          - click: Buy now
+          - is_enabled: Place order
+          - click: Place order
           - see: is on its way to Canada
           - see: It is wrapped as a gift
-        expect: { errors.length: 0, text: { contains: "Total: 34.00" } }
+          - screenshot
+        expect: { errors.length: 0, text: { contains: "The total is €53.10" } }
 
   - name: A sold out cup can't be bought
     steps:
-      - name: There is no Buy beside it
+      - name: Its button is off
         browser:
-          - open: "${APP_URL}"
-          - { see: Sold out, in: Gold cup }
-          - has_count: { "css=.product a": 3 }
+          - open: "${APP_URL}/products/4"
+          - see: None left
+          - is_disabled: Sold out
+
+  - name: An empty cart says so
+    steps:
+      - name: Put a jug in, and take it out again
+        browser:
+          - open: "${APP_URL}/products/3"
+          - click: Add to cart
+          - see: Milk jug is in your cart
+          - open: "${APP_URL}/cart"
+          - click: Remove
+          - see: Your cart is empty

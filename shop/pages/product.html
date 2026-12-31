@@ -1,0 +1,29 @@
+<a class="back" href="/">All products</a>
+<section class="details">
+  <div class="picture" style="background: {{color}}"><img src="/files/{{picture}}.svg" alt="{{name}}"></div>
+  <div>
+    <h1>{{name}}</h1>
+    <p class="price">€{{price}}</p>
+    <p class="quiet">{{about}}</p>
+    <form class="add" data-id="{{id}}" data-name="{{name}}">
+      <label>How many <input name="count" type="number" value="1" min="1" max="20"></label>
+      <button {{disabled}}>{{action}}</button>
+      <small class="quiet">{{stock}}</small>
+    </form>
+  </div>
+</section>
+<section class="reviews">
+  <div>
+    <h2>Reviews</h2>
+    <div id="reviews" data-id="{{id}}"><p class="quiet">Loading…</p></div>
+  </div>
+  <form class="card" method="post" action="/products/{{id}}/reviews" enctype="multipart/form-data">
+    <h2>Write a review</h2>
+    <label>Your name <input name="name" required></label>
+    <label>Stars <select name="stars"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+    <label>Your review <textarea id="review-text" name="text" maxlength="200" rows="3" required></textarea></label>
+    <small class="quiet" id="letters">200 characters left</small>
+    <label>Photo <input name="photo" type="file" accept="image/*"></label>
+    <button>Send review</button>
+  </form>
+</section>
