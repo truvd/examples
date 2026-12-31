@@ -1,0 +1,31 @@
+# Runs the examples on GitHub, for each pull request or by hand.
+name: Truvd
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Truvd
+        run: |
+          curl -fsSL https://truvd.com/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Get ready for browser steps
+        run: truvd browser install
+      - name: Run the plans
+        run: truvd run examples
+      - name: Write the results as a PDF
+        if: always()
+        run: truvd publish --pdf truvd.pdf
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: truvd
+          path: truvd.pdf

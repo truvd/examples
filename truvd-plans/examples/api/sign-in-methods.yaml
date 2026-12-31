@@ -1,0 +1,55 @@
+name: Every way to sign in to an API
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: An API key in a header
+    steps:
+      - name: Ask with the key
+        api: GET ${API_URL}/partners/key
+        headers: { X-Api-Key: "${API_KEY}" }
+        expect: { status: 200 }
+
+  - name: Basic
+    steps:
+      - name: Ask with a name and a password
+        api: GET ${API_URL}/partners/basic
+        auth: { basic: { username: "${PARTNER}", password: "${PASSWORD}" } }
+        expect: { status: 200 }
+
+  - name: Digest
+    steps:
+      - name: Ask without sending the password itself
+        api: GET ${API_URL}/partners/digest
+        auth: { digest: { username: "${PARTNER}", password: "${PASSWORD}" } }
+        expect: { status: 200 }
+
+  - name: A signed token (JWT)
+    steps:
+      - name: Ask with a new token
+        api: GET ${API_URL}/partners/jwt
+        auth: { jwt: { secret: "${JWT_SECRET}", claims: { sub: "${PARTNER}" } } }
+        expect: { status: 200 }
+
+  - name: OAuth 2
+    steps:
+      - name: Truvd gets a token first, and then asks
+        api: GET ${API_URL}/partners/oauth2
+        auth:
+          oauth2:
+            token_url: ${APP_URL}/oauth/token
+            client_id: ${PARTNER}
+            client_secret: ${PASSWORD}
+        expect: { status: 200, body.partner: "${PARTNER}" }
+
+  - name: Nobody gets in without
+    each:
+      - { way: key }
+      - { way: basic }
+      - { way: digest }
+      - { way: jwt }
+      - { way: oauth2 }
+    steps:
+      - name: Ask at ${way} without signing in
+        api: GET ${API_URL}/partners/${way}
+        expect: { status: 401 }

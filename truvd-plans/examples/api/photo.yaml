@@ -1,0 +1,9 @@
+name: Send a photo
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: The photo arrives
+    api: POST ${API_URL}/photos
+    form: { title: My mug, photo: { file: shop/mug.png } }
+    expect: { status: 201, body.title: My mug, body.kind: image/png, body.size: { above: 50 } }

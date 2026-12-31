@@ -1,0 +1,20 @@
+name: A signed message, as payment services send it
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: The right signature is accepted
+    steps:
+      - name: Send it signed
+        api: POST ${API_URL}/webhooks
+        headers: { X-Signature: "${{ hmac('order.paid', WEBHOOK_KEY) }}" }
+        body: { event: order.paid }
+        expect: { status: 202 }
+
+  - name: A changed message is refused
+    steps:
+      - name: Send another event with the same signature
+        api: POST ${API_URL}/webhooks
+        headers: { X-Signature: "${{ hmac('order.paid', WEBHOOK_KEY) }}" }
+        body: { event: order.refunded }
+        expect: { status: 401 }

@@ -1,0 +1,19 @@
+<h1>Mugs and more</h1>
+<label>Search <input id="search" type="search"></label>
+<p id="count"></p>
+<ul>{{products_html}}</ul>
+<p class="phone-only">Swipe to see more</p>
+<script>
+  const search = document.querySelector("#search"), products = [...document.querySelectorAll(".product")];
+  function show() {
+    let left = 0;
+    for (const product of products) {
+      const fits = product.textContent.toLowerCase().includes(search.value.toLowerCase());
+      product.style.display = fits ? "" : "none";
+      left += fits;
+    }
+    document.querySelector("#count").textContent = `${left} ${left === 1 ? "product" : "products"}`;
+  }
+  search.addEventListener("input", show);
+  show();
+</script>

@@ -1,0 +1,14 @@
+name: A code from the phone
+description: Truvd asks you, and goes on with your answer.
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: The code from the phone
+    ask: What code does ${APP_URL}/phone show?
+    save: { code: answer }
+
+  - name: The code signs Sam in
+    api: POST ${API_URL}/sign-in
+    body: { email: sam@example.com, code: "${code}" }
+    expect: { status: 200, body.user.name: Sam }

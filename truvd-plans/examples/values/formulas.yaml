@@ -1,0 +1,28 @@
+name: Work something out
+values:
+  items: [{ name: Mug, price: 12.5 }, { name: Pot, price: 34 }]
+  country: US
+  nothing: null
+steps:
+  - name: Save what comes out
+    shell: echo '{ "count":3 }'
+    save:
+      total: "${{ sum(map(items, .price)) }}"
+      shipping: "${{ sum(map(items, .price)) > 50 ? 0 : 4.5 }}"
+      cheap: "${{ map(filter(items, .price < 20), .name) }}"
+      names: "${{ join(map(items, .name), ' and ') }}"
+      someone: "${{ nothing ?? 'nobody' }}"
+      count: json.count
+
+  - name: It is right
+    check:
+      total: 46.5
+      shipping: 4.5
+      cheap: [Mug]
+      names: Mug and Pot
+      someone: nobody
+      count: { at_least: 3 }
+
+  - name: Only for buyers in Canada
+    if: country == "CA"
+    shell: echo "This step is left out"

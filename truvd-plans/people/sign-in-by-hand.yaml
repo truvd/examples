@@ -1,0 +1,11 @@
+name: A sign-in that only a person can do
+description: 'Opens a browser window and waits for you. The password of the shop is mug-lover-7.'
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: You sign in
+    browser:
+      - open: "${APP_URL}/sign-in"
+      - ask: Sign in as Sam, with the password mug-lover-7
+      - see: Welcome back, Sam

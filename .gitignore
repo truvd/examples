@@ -1,0 +1,5 @@
+shop/shop.db*
+shop/shop.log
+shop/shop.pid
+__pycache__/
+.DS_Store

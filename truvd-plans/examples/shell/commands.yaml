@@ -1,0 +1,29 @@
+name: Commands and scripts
+description: For everything that has no step of its own.
+tests:
+  - name: What a command prints
+    steps:
+      - name: Look at the files of the shop
+        shell: ls
+        dir: shop
+        expect: { exit: 0, output: { contains_all: [shop.py, pages] } }
+
+  - name: A command that answers with JSON
+    steps:
+      - name: Read a part of it
+        shell: |
+          echo '{ "orders": [{ "id": 1042 }, { "id": 1043 }] }'
+        expect: { json.orders.length: 2, "json.orders[0].id": 1042 }
+
+  - name: A command that has to fail
+    steps:
+      - name: There is no such file
+        shell: ls no-such-file
+        expect: { exit: { above: 0 }, error: { contains: no-such-file } }
+
+  - name: Values reach a command safely
+    steps:
+      - name: Even with signs that mean something to a shell
+        shell: printf '%s, %s' "$1" "$2"
+        params: ["$(date) & co", "${random}"]
+        expect: { output: { starts_with: "$(date) & co, " } }

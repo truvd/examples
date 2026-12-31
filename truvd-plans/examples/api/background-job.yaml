@@ -1,0 +1,27 @@
+name: Things that take a while
+description: Tries again until it is ready, so there is no waiting time to guess.
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+tests:
+  - name: An order gets its invoice
+    steps:
+      - name: Order a milk jug
+        api: POST ${API_URL}/orders
+        auth: { bearer: "${token}" }
+        body: { product_id: 3 }
+        save: { order: body.id }
+
+      - name: The invoice is ready within 20 seconds
+        api: GET ${API_URL}/orders/${order}/invoice
+        auth: { bearer: "${token}" }
+        retry: 20s
+        expect: { status: 200, body.number: { ends_with: "-${order}" } }
+
+  - name: A busy server works after a few tries
+    steps:
+      - name: Ask for the report
+        api: GET ${API_URL}/report?name=${random}
+        retry: { tries: 5, every: 300ms }
+        expect: { status: 200, body.tries: 3 }

@@ -1,0 +1,38 @@
+name: What a failure looks like
+description: These fail on purpose. Each shows what was expected next to what came back.
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: The price is not what we thought
+    steps:
+      - name: Ten mugs cost 125
+        api: GET ${API_URL}/price?count=10
+        expect: { status: 200, body.price: 125 }
+
+  - name: The products are not in order
+    steps:
+      - name: They come cheapest first
+        api: GET ${API_URL}/products
+        expect: { body.items: { sorted: { by: price, order: up } } }
+
+  - name: A word is not on the page
+    steps:
+      - name: The page has a tea cosy
+        timeout: 4s
+        browser:
+          - open: "${APP_URL}"
+          - see: Tea cosy
+
+  - name: A step is too slow
+    steps:
+      - name: The answer comes within a second
+        api: GET ${API_URL}/slow
+        timeout: 1s
+        expect: { status: 200 }
+
+  - name: This one passes
+    steps:
+      - name: A failed test does not stop the others
+        api: GET ${API_URL}/price?count=2
+        expect: { body.price: 25 }

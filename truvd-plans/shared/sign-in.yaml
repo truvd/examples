@@ -1,0 +1,11 @@
+name: Signing in gives a token
+description: Other plans use these steps, for any person. It also works on its own.
+values: { email: sam@example.com }
+secrets: [token]
+steps:
+  - use: shared/open-shop
+
+  - name: Sign in as ${email}
+    api: POST ${API_URL}/sign-in
+    body: { email: "${email}", password: "${PASSWORD}" }
+    save: { token: body.token }

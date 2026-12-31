@@ -1,0 +1,31 @@
+name: The page, the API and the database agree
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: Sam orders on the page
+    browser:
+      - open: "${APP_URL}/buy?product=2"
+      - fill: { Email: sam@example.com }
+      - check: I agree to the terms
+      - click: Buy now
+      - see: Thank you
+    save:
+      order: { from: text, matches: 'Order (\d+)', convert: number }
+      on_page: { from: text, matches: 'Total: (\d+\.\d\d)', convert: number }
+
+  - name: Sam signs in
+    api: POST ${API_URL}/sign-in
+    body: { email: sam@example.com, password: "${PASSWORD}" }
+
+  - name: The API has a total
+    api: GET ${API_URL}/orders/${order}
+    save: { in_api: body.total }
+
+  - name: The database has a total
+    sqlite: shop
+    query: select total from orders where id = ${order}
+    save: { in_database: "row[0].total" }
+
+  - name: All three are the same
+    check: { on_page: "${in_api}", in_api: "${in_database}" }

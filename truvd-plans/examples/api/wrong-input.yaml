@@ -1,0 +1,20 @@
+name: Sign-up refuses wrong input
+description: One test, done once for each row. The name says which row failed.
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: ${problem} is refused
+    each:
+      - { problem: An empty email, email: "", password: long-enough-1, field: email }
+      - { problem: An email without a domain, email: sam, password: long-enough-1, field: email }
+      - problem: An email with a space
+        email: "sam @example.com"
+        password: long-enough-1
+        field: email
+      - { problem: A short password, email: sam@example.com, password: abc, field: password }
+    steps:
+      - name: Sign up
+        api: POST ${API_URL}/users
+        body: { email: "${email}", password: "${password}" }
+        expect: { status: 422, body.field: "${field}", body.error: { is_a: text } }

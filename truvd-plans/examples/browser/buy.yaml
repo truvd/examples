@@ -1,0 +1,38 @@
+name: Buying on the page
+description: Uses the page by the words that people see on it.
+tags: [smoke]
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: Sam buys two mugs as a gift
+    steps:
+      - name: Find the mug
+        browser:
+          - open: "${APP_URL}"
+          - fill: { Search: mug }
+          - see: 1 product
+          - { click: Buy, in: Blue mug }
+          - see: Buy a Blue mug
+
+      - name: Fill in the form
+        browser:
+          - fill: { Email: sam@example.com, How many: "2" }
+          - select: { Country: Canada }
+          - check: Wrap it as a gift
+          - is_disabled: Buy now
+          - check: I agree to the terms
+          - is_enabled: Buy now
+          - screenshot
+          - click: Buy now
+          - see: is on its way to Canada
+          - see: It is wrapped as a gift
+        expect: { errors.length: 0, text: { contains: "Total: 34.00" } }
+
+  - name: A sold out cup can't be bought
+    steps:
+      - name: There is no Buy beside it
+        browser:
+          - open: "${APP_URL}"
+          - { see: Sold out, in: Gold cup }
+          - has_count: { "css=.product a": 3 }

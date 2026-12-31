@@ -1,0 +1,46 @@
+name: Every kind of check
+description: What you can say about an answer, from simple to exact.
+setup:
+  - use: shared/sign-in
+
+tests:
+  - name: One value
+    steps:
+      - name: Ask for a product
+        api: GET ${API_URL}/products/1
+        expect:
+          status: 200
+          headers.content-type: { starts_with: application/json }
+          took_ms: { below: 5000 }
+          body.name: { any_case: BLUE MUG, not: { contains: cup } }
+          body.price: { above: 0, at_most: 20, near: { to: 12.49, within: 0.02 } }
+          body.stock: { is_a: integer }
+          body.discount: { exists: false }
+
+  - name: The whole answer
+    steps:
+      - name: Nothing more and nothing less
+        api: GET ${API_URL}/products/3
+        expect:
+          body: { exactly: { id: 3, name: Milk jug, price: 9, stock: 45, tags: [tea] } }
+
+  - name: Dates, emails and other shapes
+    steps:
+      - name: Sam joins
+        api: POST ${API_URL}/users
+        body: { email: "${fake_email}", password: long-enough-1 }
+        expect:
+          status: 201
+          body.email: { is_a: email }
+          body.joined: { is_a: time, near: { to: now, within: 1m } }
+          body.id: { matches: "^[0-9a-f]{8}$" }
+
+  - name: Null is not the same as missing
+    steps:
+      - name: Who am I?
+        api: GET ${API_URL}/me
+        auth: { bearer: "${token}" }
+        expect:
+          body.nickname: { exists: true }
+          body.phone: { exists: false }
+          body.name: { in: [Sam, Lee] }

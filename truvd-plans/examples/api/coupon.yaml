@@ -1,0 +1,22 @@
+name: A coupon lowers the price
+description: Cleanup removes the coupon at the end, also when a step fails.
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+steps:
+  - name: Make a coupon
+    api: POST ${API_URL}/coupons
+    auth: { bearer: "${token}" }
+    body: { code: "TEST-${random}", percent: 10 }
+    expect: { status: 201 }
+    save: { coupon: body.id }
+
+  - name: The cart is 10 percent cheaper
+    api: GET ${API_URL}/cart?coupon=TEST-${random}
+    expect: { body.total: 90 }
+
+cleanup:
+  - name: Remove the coupon
+    api: DELETE ${API_URL}/coupons/${coupon}
+    auth: { bearer: "${token}" }

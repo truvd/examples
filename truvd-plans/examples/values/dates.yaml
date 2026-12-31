@@ -1,0 +1,23 @@
+name: Dates and times
+description: Reads a date that an API wrote its own way, and compares it with today.
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+steps:
+  - name: Order a mug
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { product_id: 1 }
+    expect: { body.placed: { near: { to: now, within: 1m }, above: "${now-1h}" } }
+    save: { order: body.id }
+
+  - name: The invoice says 31/12/2026, and not 2026-12-31
+    api: GET ${API_URL}/orders/${order}/invoice
+    auth: { bearer: "${token}" }
+    retry: 20s
+    expect: { status: 200 }
+    save: { due: { from: body.due, convert: { read_date: DD/MM/YYYY } } }
+
+  - name: It is due in about 30 days
+    check: { due: { above: "${today+28d}", below: "${today+32d}" } }

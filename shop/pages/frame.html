@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mug shop</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 620px; margin: 32px auto; padding: 0 20px; color: #16181d; }
+  nav { display: flex; gap: 18px; padding-bottom: 14px; border-bottom: 1px solid #e4e6eb; } nav b { flex: 1; }
+  a { color: #2350f0; } h1 { font-size: 26px; } label { display: block; margin: 14px 0; } em { color: #7a808c; }
+  input:not([type=checkbox]), select { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 9px; border: 1px solid #c9cdd6; border-radius: 8px; font: inherit; }
+  button { padding: 8px 15px; border: 0; border-radius: 8px; background: #2350f0; color: #fff; font: inherit; } button:disabled { background: #aab4d8; }
+  ul { padding: 0; } .product { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eef0f3; list-style: none; } .product b { flex: 1; }
+  td { padding: 8px 14px 8px 0; } .problem { color: #c5162e; } .phone-only { display: none; } @media (max-width: 600px) { .phone-only { display: block; } }
+  body.dark { background: #14161b; color: #f1f2f4; }
+</style>
+<nav><b>Mug shop</b><a href="/">Products</a><a href="/account">Your orders</a></nav>
+{{page_html}}
+</html>

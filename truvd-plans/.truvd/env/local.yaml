@@ -1,0 +1,12 @@
+# Made-up values for the shop in this repo. In your own project git ignores this file.
+API_URL: http://localhost:4711/api
+APP_URL: http://localhost:4711
+PARTNER: coffee-corner
+secrets:
+  PASSWORD: mug-lover-7
+  MFA_KEY: JBSWY3DPEHPK3PXP
+  API_KEY: key-for-the-shop
+  WEBHOOK_KEY: sign-with-this
+  JWT_SECRET: a-long-secret-only-for-this-shop
+connections:
+  shop: { sqlite: shop/shop.db }

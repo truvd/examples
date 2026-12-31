@@ -1,0 +1,21 @@
+<h1>Playground</h1>
+<p>One of everything that a page can have.</p>
+<p><button id="theme">Dark or light</button> <button id="name">Change your name</button> <span id="hello">Hello, nobody</span></p>
+<p><span id="tip-of" tabindex="0">Point at me</span> <em id="tip" hidden>Mugs love you too</em></p>
+<label>Photo <input type="file" id="photo"></label>
+<p id="chosen"></p>
+<label>Letters <input id="letters"></label>
+<p id="keys">0 keys</p>
+<p><button id="load">Load reviews</button> <span id="reviews"></span></p>
+<script>
+  const at = (id) => document.getElementById(id);
+  const paint = () => document.body.classList.toggle("dark", localStorage.theme === "dark");
+  at("theme").onclick = () => { localStorage.theme = localStorage.theme === "dark" ? "light" : "dark"; paint(); };
+  at("name").onclick = () => { const name = prompt("Your name?"); if (name) { sessionStorage.name = name; at("hello").textContent = `Hello, ${name}`; } };
+  at("tip-of").onmouseenter = () => { at("tip").hidden = false; };
+  at("photo").onchange = (e) => { at("chosen").textContent = `You chose ${e.target.files[0].name}`; };
+  let keys = 0;
+  at("letters").onkeydown = () => { at("keys").textContent = `${++keys} keys`; };
+  at("load").onclick = () => setTimeout(() => { at("reviews").textContent = "Best mug ever"; }, 1200);
+  paint();
+</script>

@@ -1,0 +1,26 @@
+name: A double click pays once
+description: Sends the same payment five times at the same moment, which is hard to do by hand.
+tags: [payments]
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+steps:
+  - name: Order a tea pot
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { product_id: 2 }
+    expect: { status: 201, body.state: new }
+    save: { order: body.id }
+
+  - name: Five payments arrive together
+    api: POST ${API_URL}/orders/${order}/pay
+    auth: { bearer: "${token}" }
+    times: 5
+    together: true
+    expect: { statuses: [200, 409, 409, 409, 409] }
+
+  - name: Only one payment is saved
+    sqlite: shop
+    query: select amount from payments where order_id = ${order}
+    expect: { rows: 1, "row[0].amount": 38.5 }

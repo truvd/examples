@@ -1,0 +1,83 @@
+name: Whole journeys of many customers
+description: A long plan, as real ones are. Four customers shop at the same time, each with their own orders.
+at_once: 4
+secrets: [token]
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: ${who} buys ${count} from ${country}
+    each:
+      - { who: A guest, count: 1, country: France, total: 17 }
+      - { who: A new customer, count: 2, country: France, total: 29.5 }
+      - { who: A regular, count: 3, country: France, total: 42 }
+      - { who: A collector, count: 4, country: France, total: 54.5 }
+      - { who: A small office, count: 5, country: France, total: 62.5 }
+      - { who: A large office, count: 20, country: France, total: 250 }
+      - { who: A guest abroad, count: 1, country: Canada, total: 21.5 }
+      - { who: A couple abroad, count: 2, country: Canada, total: 34 }
+      - { who: A school abroad, count: 12, country: Canada, total: 150 }
+      - { who: A guest far away, count: 1, country: Japan, total: 24.5 }
+      - { who: A family far away, count: 4, country: Japan, total: 62 }
+      - { who: A shop far away, count: 15, country: Japan, total: 187.5 }
+    steps:
+      - name: Look at the products
+        api: GET ${API_URL}/products
+        expect: { status: 200, body.count: 4 }
+
+      - name: Look at the blue mug
+        api: GET ${API_URL}/products/1
+        expect: { body.name: Blue mug, body.stock: { above: 0 } }
+
+      - name: Sign in
+        api: POST ${API_URL}/sign-in
+        body: { email: "${random}@example.com", password: "${PASSWORD}" }
+        save: { token: body.token }
+
+      - name: There are no orders yet
+        api: GET ${API_URL}/orders
+        auth: { bearer: "${token}" }
+        expect: { body.count: 0 }
+
+      - name: Order the mugs
+        api: POST ${API_URL}/orders
+        auth: { bearer: "${token}" }
+        body: { product_id: 1, count: "${count}", country: "${country}" }
+        expect: { status: 201, body.total: "${total}", body.state: new }
+        save: { order: body.id }
+
+      - name: Pay
+        api: POST ${API_URL}/orders/${order}/pay
+        auth: { bearer: "${token}" }
+        expect: { status: 200, body.amount: "${total}" }
+
+      - name: Pay again by mistake
+        api: POST ${API_URL}/orders/${order}/pay
+        auth: { bearer: "${token}" }
+        expect: { status: 409 }
+
+      - name: One payment is saved
+        sqlite: shop
+        query: select amount from payments where order_id = ${order}
+        expect: { rows: 1, "row[0].amount": "${total}" }
+
+      - name: The order is paid
+        api: GET ${API_URL}/orders/${order}
+        auth: { bearer: "${token}" }
+        expect: { body.state: paid, body.country: "${country}" }
+
+      - name: The invoice comes
+        api: GET ${API_URL}/orders/${order}/invoice
+        auth: { bearer: "${token}" }
+        retry: 20s
+        expect: { status: 200, body.number: { starts_with: INV- } }
+
+      - name: Cancel the order
+        api: DELETE ${API_URL}/orders/${order}
+        auth: { bearer: "${token}" }
+        expect: { status: 200 }
+
+      - name: It is gone
+        api: GET ${API_URL}/orders/${order}
+        auth: { bearer: "${token}" }
+        expect: { status: 404 }

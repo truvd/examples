@@ -1,0 +1,31 @@
+name: Orders in the account
+description: The API prepares the order, and the page is what is tested. Both share the sign-in.
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: Lee signs in without the page
+    api: POST ${API_URL}/sign-in
+    body: { email: lee@example.com, password: "${PASSWORD}" }
+
+  - name: And has an order
+    api: POST ${API_URL}/orders
+    body: { product_id: 2 }
+    save: { order: body.id }
+
+  - name: The page knows Lee, and the file has the order
+    browser:
+      - open: "${APP_URL}/account"
+      - see: Welcome back, Lee
+      - download: Export
+    expect: { download.name: orders.csv, download.text: { contains: "${order},Tea pot" } }
+
+  - name: Lee cancels it
+    browser:
+      - { click: Cancel, in: "Order ${order}" }
+      - accept: Cancel order ${order}?
+      - not_see: Order ${order}
+
+  - name: The API agrees
+    api: GET ${API_URL}/orders/${order}
+    expect: { status: 404 }

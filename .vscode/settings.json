@@ -1,0 +1,6 @@
+{
+  "yaml.schemas": {
+    "https://truvd.com/schema/plan.json": "truvd-plans/**/*.yaml",
+    "https://truvd.com/schema/environment.json": "truvd-plans/.truvd/env/*.yaml"
+  }
+}

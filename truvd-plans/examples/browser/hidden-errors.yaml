@@ -1,0 +1,20 @@
+name: Errors that nobody sees
+description: A page can look fine while its script is broken. This finds it.
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: The shop has no errors
+    steps:
+      - name: Open the products
+        browser:
+          - open: "${APP_URL}"
+        expect: { errors.length: 0 }
+
+  - name: The broken page has one
+    steps:
+      - name: Open the broken page
+        browser:
+          - open: "${APP_URL}/broken"
+          - see: This page looks fine
+        expect: { errors.length: 1, "errors[0]": { contains: shopThatIsNotThere } }

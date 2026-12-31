@@ -1,0 +1,31 @@
+name: Checks on a whole list
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: Products come cheapest first
+    steps:
+      - name: Ask for them by price
+        api: GET ${API_URL}/products?sort=price
+        expect:
+          body.items:
+            sorted: { by: price, order: up }
+            unique: id
+            every: { price: { above: 0 } }
+          body.items.length: 4
+          "body.items[0].name": Milk jug
+
+  - name: The right ones are there
+    steps:
+      - name: Ask for all products
+        api: GET ${API_URL}/products
+        expect:
+          body.items: { has_count: { of: { stock: 0 }, is: 1 }, contains: { name: Tea pot } }
+          "body.items[0].tags": { in_any_order: [gift, mug] }
+          "body.items[1].tags": { contains_all: [tea] }
+
+  - name: Searching finds a part of the name
+    steps:
+      - name: Search for mug
+        api: GET ${API_URL}/products?search=mug
+        expect: { body.count: 1, "body.items[0].name": Blue mug }

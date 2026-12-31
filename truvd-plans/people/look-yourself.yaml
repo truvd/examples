@@ -1,0 +1,14 @@
+name: Something only a person can judge
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: Take a picture
+    browser:
+      - open: "${APP_URL}"
+      - screenshot
+
+  - name: Somebody looks at it
+    ask: Do the products look good?
+    choices: [yes, no]
+    expect: { answer: yes }

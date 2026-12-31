@@ -1,0 +1,21 @@
+name: Take a piece out of a text
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+steps:
+  - name: Order a mug
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { product_id: 1 }
+    save: { order: body.id, coupon: { from: body.coupon, or: none } }
+
+  - name: The invoice has the total in a sentence
+    api: GET ${API_URL}/orders/${order}/invoice
+    auth: { bearer: "${token}" }
+    retry: 20s
+    expect: { status: 200 }
+    save: { total: { from: body.text, matches: '([\d.]+) EUR', convert: number } }
+
+  - name: The pieces are right
+    check: { total: 17, coupon: none }

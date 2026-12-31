@@ -1,0 +1,8 @@
+name: Start here
+description: The smallest useful plan. It asks the shop for its products and checks the answer.
+steps:
+  - use: shared/open-shop
+
+  - name: The shop sells a blue mug
+    api: GET ${API_URL}/products/1
+    expect: { status: 200, body.name: Blue mug, body.price: 12.5 }

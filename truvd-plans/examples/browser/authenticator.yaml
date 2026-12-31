@@ -1,0 +1,21 @@
+name: Sign in with an authenticator app
+description: '${totp:MFA_KEY} is the code that the app shows right now.'
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: The password is not enough
+    browser:
+      - open: "${APP_URL}/sign-in"
+      - fill: { Email: kim@example.com, Password: "${PASSWORD}" }
+      - click: role=button[name="Sign in"]
+      - see: Write the code of your authenticator app
+
+  - name: The code opens the account
+    browser:
+      - fill:
+          Email: kim@example.com
+          Password: "${PASSWORD}"
+          "Code, if you have an authenticator app": "${totp:MFA_KEY}"
+      - click: role=button[name="Sign in"]
+      - see: Welcome back, Kim

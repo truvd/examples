@@ -1,0 +1,15 @@
+name: A setup that fails
+description: Without the setup no test makes sense, so none of them runs.
+setup:
+  - use: shared/open-shop
+
+  - name: Sign in with the wrong password
+    api: POST ${API_URL}/sign-in
+    body: { email: sam@example.com, password: not-this-one }
+    expect: { status: 200 }
+
+tests:
+  - name: This does not run
+    steps:
+      - name: Look at the orders
+        api: GET ${API_URL}/orders

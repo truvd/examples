@@ -1,0 +1,37 @@
+name: Nobody sees the orders of another
+description: Each name after "as" has its own cookies, so both are signed in at once.
+setup:
+  - use: shared/open-shop
+
+steps:
+  - name: Sam signs in
+    as: Sam
+    api: POST ${API_URL}/sign-in
+    body: { email: sam@example.com, password: "${PASSWORD}" }
+    expect: { status: 200, cookies.session: { exists: true } }
+
+  - name: Lee signs in
+    as: Lee
+    api: POST ${API_URL}/sign-in
+    body: { email: lee@example.com, password: "${PASSWORD}" }
+
+  - name: Sam places an order
+    as: Sam
+    api: POST ${API_URL}/orders
+    body: { product_id: 1 }
+    save: { order: body.id }
+
+  - name: Sam can open it
+    as: Sam
+    api: GET ${API_URL}/orders/${order}
+    expect: { status: 200, body.email: sam@example.com }
+
+  - name: Lee can't
+    as: Lee
+    api: GET ${API_URL}/orders/${order}
+    expect: { status: 404 }
+
+  - name: And neither can a stranger
+    as: Stranger
+    api: GET ${API_URL}/orders/${order}
+    expect: { status: 401 }

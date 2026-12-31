@@ -1,0 +1,6 @@
+name: The shop is open
+description: Other plans use this first. Opening it twice is fine.
+steps:
+  - name: Open the shop
+    shell: python3 shop/shop.py start || python shop/shop.py start
+    expect: { output: { contains: The shop is open } }

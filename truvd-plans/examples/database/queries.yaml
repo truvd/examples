@@ -1,0 +1,39 @@
+name: Look into the database
+secrets: [token]
+setup:
+  - use: shared/sign-in
+    with: { email: "db-${random}@example.com" }
+
+  - name: Two orders
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { product_id: 1, count: 3 }
+    times: 2
+    expect: { statuses: [201, 201] }
+
+tests:
+  - name: The orders are saved
+    steps:
+      - name: Look for them by email
+        sqlite: shop
+        query: select product, count, total from orders where email = $1 order by id
+        params: ["db-${random}@example.com"]
+        expect:
+          rows: 2
+          "row[0]": { product: Blue mug, count: 3, total: 42 }
+          row: { every: { total: { above: 0 } } }
+
+  - name: A value can never change the query
+    steps:
+      - name: Try to delete everything
+        sqlite: shop
+        query: select id from orders where email = $1
+        params: ["x'; delete from orders; --"]
+        expect: { rows: 0 }
+
+cleanup:
+  - name: Remove them
+    sqlite: shop
+    query: delete from orders where email = $1
+    params: ["db-${random}@example.com"]
+    expect: { rows: 2 }

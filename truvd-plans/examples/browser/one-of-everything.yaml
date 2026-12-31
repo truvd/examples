@@ -1,0 +1,63 @@
+name: One of everything on a page
+setup:
+  - use: shared/open-shop
+
+tests:
+  - name: A box that the browser opens
+    steps:
+      - name: Cancel changes nothing
+        browser:
+          - open: "${APP_URL}/playground"
+          - click: Change your name
+          - dismiss: Your name?
+          - see: Hello, nobody
+
+      - name: An answer is used
+        browser:
+          - click: Change your name
+          - answer: { "Your name?": Sam }
+          - see: Hello, Sam
+        expect: { session_storage.name: Sam }
+
+  - name: The page remembers the theme
+    steps:
+      - name: Start in the dark
+        browser:
+          - open: "${APP_URL}/playground"
+          - local_storage: { theme: dark }
+          - open: "${APP_URL}/playground"
+          - see: css=body.dark
+          - click: Dark or light
+        expect: { local_storage.theme: light }
+
+  - name: Pointing, typing and choosing a file
+    steps:
+      - name: Do each of them
+        browser:
+          - open: "${APP_URL}/playground"
+          - not_see: Mugs love you too
+          - hover: Point at me
+          - see: Mugs love you too
+          - type: { Letters: abc }
+          - see: 3 keys
+          - press: Tab
+          - upload: { Photo: shop/mug.png }
+          - see: You chose mug.png
+
+  - name: Something that comes later
+    steps:
+      - name: Truvd waits for the reviews on its own
+        browser:
+          - open: "${APP_URL}/playground"
+          - click: Load reviews
+          - see: Best mug ever
+
+  - name: The page fits a phone
+    steps:
+      - name: A phone shows a hint
+        browser:
+          - open: "${APP_URL}"
+          - not_see: Swipe to see more
+          - size: phone
+          - see: Swipe to see more
+          - screenshot
