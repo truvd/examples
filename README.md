@@ -22,6 +22,8 @@ Browser steps use your Chrome. Without it, run `truvd browser install` once.
 
 All plans are in `truvd-plans`. Begin with `examples/start-here`.
 
+Then read `values/save`, `values/change` and `shell/scripts`: they explain how steps work together. Each plan has notes, which also show in the app.
+
 | In `examples` | Shows how to |
 |---|---|
 | `api/checks`, `api/lists` | Say what must come back, for one value or a whole list |
@@ -38,8 +40,12 @@ All plans are in `truvd-plans`. Begin with `examples/start-here`.
 | `browser/authenticator` | Sign in with a code from an authenticator app |
 | `browser/hidden-errors` | Find script errors that nobody sees |
 | `database/queries`, `database/same-everywhere` | Look into the database, and compare it with the page and the API |
+| `values/save` | Save part of an answer, and use it in later steps |
+| `values/change` | Change values: text, dates, JSON, codes and lists |
+| `values/formulas`, `values/dates` | Work things out, and compare dates |
+| `values/made-up-people` | Use new names and email addresses in every run |
 | `shell/commands` | Run commands and read what they print |
-| `values/…` | Use dates, formulas, pieces of text and made-up people |
+| `shell/scripts` | Use your own scripts, in the plan or in a file |
 | `journeys/customers` | Write a long plan: 12 customers, 145 steps, 4 at the same time |
 
 | Other folders | |

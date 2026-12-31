@@ -1,0 +1,84 @@
+name: Your own scripts
+description: >-
+  When a step can't do something, a script can. It gets every value of the plan as a variable,
+  and what it prints can be checked and saved.
+secrets: [token]
+setup:
+  - use: shared/sign-in
+    with: { email: "bill-${random}@example.com" }
+
+tests:
+  - name: A few lines in the plan
+    steps:
+      - name: Count with a loop
+        description: The | keeps the lines as they are. These run in sh, also on Windows.
+        shell: |
+          total=0
+          for number in 1 2 3 4; do
+            total=$((total + number))
+          done
+          echo "$total"
+        expect: { output: "10" }
+
+  - name: Python in the plan
+    steps:
+      - name: Work out a price for each cup
+        description: Any language works. What the script prints as JSON is json in expect and save.
+        shell: |
+          "$PYTHON" - <<'END'
+          import json
+          prices = [12.5, 34, 9]
+          print(json.dumps({"highest": max(prices), "sorted": sorted(prices)}))
+          END
+        expect: { json.highest: 34, json.sorted: { sorted: up } }
+
+  - name: A script of the project
+    steps:
+      - name: Order a blue mug, two times
+        api: POST ${API_URL}/orders
+        auth: { bearer: "${token}" }
+        body: { items: [{ product_id: 1 }] }
+        times: 2
+
+      - name: The script writes the bill
+        description: scripts/bill.py signs in with $token, which is hidden everywhere in the results.
+        shell: '"$PYTHON" scripts/bill.py'
+        params: [France]
+        expect: { json.orders: 2, error: Found 2 orders }
+        save: { total: json.total, mugs: "json.bought.Blue mug" }
+
+      - name: The database has the same
+        sqlite: shop
+        query: select sum(total) as total from orders where email = $1
+        params: ["bill-${random}@example.com"]
+        expect: { "row[0].total": "${total}" }
+
+      - name: And it is 2 mugs
+        check: { mugs: 2 }
+
+  - name: A script that says no
+    steps:
+      - name: There is nothing to pay in Canada
+        description: Without the check on exit, the step fails when a script does.
+        shell: '"$PYTHON" scripts/bill.py'
+        params: [Canada]
+        expect: { exit: 2, output: "", error: Found 0 orders }
+
+  - name: A file from one step to the next
+    steps:
+      - name: Make a folder for it
+        shell: mktemp -d
+        save: { folder: output }
+
+      - name: Write a list
+        shell: printf 'mug,12.5\npot,34\n' > "$folder/prices.csv"
+
+      - name: Read the price of the pot
+        shell: grep '^pot,' "$folder/prices.csv"
+        save: { pot: { from: output, matches: ',(.+)', convert: number } }
+
+      - name: It is right
+        check: { pot: 34 }
+    cleanup:
+      - name: Remove it, also when something failed
+        shell: rm -r "$folder"

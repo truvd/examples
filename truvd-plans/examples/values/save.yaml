@@ -1,0 +1,92 @@
+name: Save something and use it later
+description: >-
+  "save" gives a part of a result a name. Later steps use it as ${name}: in an address, a body,
+  a query, a command or a check.
+secrets: [token]
+setup:
+  - use: shared/sign-in
+
+  - name: Order two mugs
+    description: What setup saves reaches every test. What a test saves stays in that test.
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { items: [{ product_id: 1, count: 2 }] }
+    save: { order: body.id }
+
+tests:
+  - name: A part of the answer
+    steps:
+      - name: Save four of them
+        api: GET ${API_URL}/orders/${order}
+        auth: { bearer: "${token}" }
+        save:
+          total: body.total
+          product: "body.items[0].product" # the first of a list, quoted because of the [
+          lines: body.items.length
+          kind: headers.content-type
+
+      - name: Look at them
+        description: In a check, the name on the left has no ${}.
+        check: { total: 29.5, product: Blue mug, lines: 1, kind: { contains: json } }
+
+  - name: The whole answer
+    steps:
+      - name: Save everything at once
+        api: GET ${API_URL}/products/2
+        save: { pot: body }
+
+      - name: Use parts of it
+        shell: echo "${pot.name} costs ${pot.price}"
+        expect: { output: Tea pot costs 34 }
+
+  - name: A piece of a text
+    steps:
+      - name: The invoice has the total in a sentence
+        description: '"matches" keeps what is in the ( ), and "convert" makes it a number.'
+        api: GET ${API_URL}/orders/${order}/invoice
+        auth: { bearer: "${token}" }
+        retry: 20s
+        expect: { status: 200, body.text: Please pay 29.50 EUR }
+        save:
+          to_pay: { from: body.text, matches: '([\d.]+) EUR', convert: number }
+          number: { from: body.number, matches: '\d+$' }
+
+      - name: The pieces are right
+        check: { to_pay: 29.5, number: "${{ text(order) }}" }
+
+  - name: Something that is not always there
+    steps:
+      - name: Sam has no nickname
+        description: Without "or", the step fails when nothing is there.
+        api: GET ${API_URL}/me
+        auth: { bearer: "${token}" }
+        save: { phone: { from: body.phone, or: no phone } }
+
+      - name: So it is what "or" says
+        check: { phone: no phone }
+
+  - name: From the API to the database, a command and the page
+    steps:
+      - name: The database knows the state
+        sqlite: shop
+        query: select state from orders where id = ${order}
+        save: { state: "row[0].state" }
+
+      - name: A command makes a label of it
+        shell: echo "Order $order is $state"
+        save: { label: output }
+
+      - name: The label is right
+        check: { label: "Order ${order} is new" }
+
+      - name: The page shows the order
+        browser:
+          - open: "${APP_URL}/account"
+          - see: Order ${order}
+
+  - name: Something secret
+    steps:
+      - name: The token is hidden, also when a command prints it
+        description: It is in "secrets" at the top of this plan. Open the step to see [hidden].
+        shell: echo "My token is $token"
+        expect: { output: { starts_with: My token is } }

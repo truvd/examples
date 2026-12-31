@@ -1,0 +1,97 @@
+name: Change a value
+description: >-
+  Systems write the same thing in different ways. "convert" changes a value while it is saved,
+  and a formula in ${{ }} changes it anywhere else.
+setup:
+  - name: An old system answers in its own way
+    shell: |
+      cat <<'END'
+      {
+        "email": "  Sam@Example.COM ",
+        "price": "1.234,50 EUR",
+        "paid": "31/12/2026",
+        "sent": 1767225600,
+        "address": "{ \"city\": \"Paris\", \"zip\": \"75011\" }",
+        "tags": "tea; mugs; gifts",
+        "note": "S2V0dGxlIGFuZCBDdXA="
+      }
+      END
+    save: { old: json }
+
+tests:
+  - name: Text
+    steps:
+      - name: Clean it up
+        shell: echo "$old"
+        save:
+          email: { from: json.email, convert: [trim, lower] } # one after the other
+          price: "${{ number(replace(replace(cut(old.price, '[0-9.,]+'), '.', ''), ',', '.')) }}"
+          tags: "${{ split(old.tags, '; ') }}"
+
+      - name: Now it can be compared
+        check: { email: sam@example.com, price: 1234.5, tags: [tea, mugs, gifts] }
+
+  - name: Dates and times
+    steps:
+      - name: Read them
+        shell: echo "$old"
+        save:
+          paid: { from: json.paid, convert: { read_date: DD/MM/YYYY } }
+          sent: { from: json.sent, convert: from_unix }
+
+      - name: Compare, count and write them another way
+        check:
+          paid: "2026-12-31"
+          sent: { above: "2025-12-31", below: "2026-01-02" }
+
+      - name: A letter has the date in words
+        shell: echo "Paid on ${{ format_date(paid, 'D MMM YYYY') }}, sent again ${{ format_date(add_time(paid, '7d'), 'D MMM YYYY') }}"
+        expect: { output: "Paid on 31 Dec 2026, sent again 7 Jan 2027" }
+
+      - name: Midnight in London is 9 in the morning in Tokyo
+        shell: echo "${{ format_date(to_zone(sent, 'Asia/Tokyo'), 'HH:mm') }}"
+        expect: { output: "09:00" }
+
+  - name: JSON inside a text
+    steps:
+      - name: Open it up
+        shell: echo "$old"
+        save: { address: { from: json.address, convert: json } }
+
+      - name: Its parts can be used
+        check: { address.city: Paris, address.zip: "75011" }
+
+  - name: Codes
+    steps:
+      - name: Read and write them
+        shell: echo "$old"
+        save:
+          note: { from: json.note, convert: from_base64 }
+          back: "${{ base64('Kettle and Cup') }}"
+          safe: "${{ url_encode('mugs & cups') }}"
+          print: "${{ sha256('mug') }}"
+
+      - name: They are right
+        check:
+          note: Kettle and Cup
+          back: "${old.note}"
+          safe: { not: { contains: " " } }
+          print: { matches: '^[0-9a-f]{64}$' }
+
+  - name: Lists
+    steps:
+      - name: Ask for all products
+        description: "Each formula goes through the list. In it, .price is the price of one product."
+        api: GET ${API_URL}/products
+        save:
+          names: "${{ map(filter(body.items, .price < 13), .name) }}"
+          dearest: "${{ max(map(body.items, .price)) }}"
+          in_stock: "${{ count(body.items, .stock > 0) }}"
+          in_a_line: "${{ join(sort(map(body.items, .name)), ', ') }}"
+
+      - name: Look at what came out
+        check:
+          names: { contains: Blue mug }
+          dearest: { at_least: 34 }
+          in_stock: { above: 0 }
+          in_a_line: { contains: "Blue mug, " }
