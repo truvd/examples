@@ -21,6 +21,9 @@ jobs:
         run: truvd browser install
       - name: Run the plans
         run: truvd run examples
+      - name: Show what went wrong in the shop
+        if: failure()
+        run: grep -v '" [23]0' shop/shop.log | tail -50
       - name: Write the results as a PDF
         if: always()
         run: truvd publish --pdf truvd.pdf

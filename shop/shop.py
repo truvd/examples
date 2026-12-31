@@ -16,7 +16,9 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
+import traceback
 import urllib.request
 from base64 import b64encode, urlsafe_b64decode
 from datetime import datetime, timedelta, timezone
@@ -53,19 +55,24 @@ report_tries = {}  # name: how often someone asked for it
 
 # --- Database ---
 
+one_at_a_time = threading.Lock()  # SQLite takes one writer
+
 def run_sql(sql, values=()):
     """Runs one statement. Returns the rows, the new id and how many rows changed."""
-    connection = sqlite3.connect(DATABASE, timeout=10)
-    connection.row_factory = sqlite3.Row
-    try:
-        with connection:
-            cursor = connection.execute(sql, values)
-            return [dict(row) for row in cursor.fetchall()], cursor.lastrowid, cursor.rowcount
-    finally:
-        connection.close()
+    with one_at_a_time:
+        connection = sqlite3.connect(DATABASE, timeout=20)
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.execute("pragma synchronous = off")  # faster, and nobody misses these orders after a power cut
+            with connection:
+                cursor = connection.execute(sql, values)
+                return [dict(row) for row in cursor.fetchall()], cursor.lastrowid, cursor.rowcount
+        finally:
+            connection.close()
 
 
 def make_tables():
+    run_sql("pragma journal_mode = wal")  # others can read while the shop writes
     run_sql("""create table if not exists orders (id integer primary key autoincrement, email text, total real, country text,
         state text, placed text)""")
     run_sql("create table if not exists order_items (order_id integer, product text, count integer, price real)")
@@ -594,7 +601,12 @@ class Request(BaseHTTPRequestHandler):
         for method, pattern, action in routes:
             fits = pattern.match(address.path)
             if fits and method == self.command:
-                return self.send(*action(self, *fits.groups()))
+                try:
+                    status, reply = action(self, *fits.groups())
+                except Exception as problem:  # say it, and stay open
+                    traceback.print_exc()
+                    status, reply = 500, {"error": f"{type(problem).__name__}: {problem}"}
+                return self.send(status, reply)
         self.send(404, {"error": "There is nothing here"})
 
     do_GET = do_POST = do_DELETE = answer
@@ -674,7 +686,8 @@ def stop():
 
 def reset():
     stop()
-    DATABASE.unlink(missing_ok=True)
+    for file in HERE.glob("shop.db*"):
+        file.unlink()
 
 
 if __name__ == "__main__":
