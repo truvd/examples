@@ -10,8 +10,8 @@ You need [Truvd](https://truvd.com/docs/install/), and Python 3 for the shop. Th
 
 ```sh
 git clone https://github.com/truvd/examples && cd examples
-truvd run examples     # runs all of them, in about a minute
-truvd open             # shows the plans and what happened, in your browser
+truvd plan run examples  # runs all of them, in about a minute
+truvd open               # shows the plans and what happened, in your browser
 ```
 
 Or open this folder in the Truvd desktop app and press Run. When you are done, `python3 shop/shop.py stop` closes the shop.
@@ -50,8 +50,8 @@ Then read `values/save`, `values/change` and `shell/scripts`: they explain how s
 
 | Other folders | |
 |---|---|
-| `fails` | Fails on purpose, to see how Truvd shows what went wrong: `truvd run fails` |
-| `people` | Asks you something: `truvd run people` |
+| `fails` | Fails on purpose, to see how Truvd shows what went wrong: `truvd plan run fails` |
+| `people` | Asks you something: `truvd plan run people` |
 | `shared` | Steps that the other plans use, such as signing in |
 
 ## Good to know

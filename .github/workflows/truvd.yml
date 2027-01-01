@@ -20,13 +20,13 @@ jobs:
       - name: Get ready for browser steps
         run: truvd browser install
       - name: Run the plans
-        run: truvd run examples
+        run: truvd plan run examples
       - name: Show what went wrong in the shop
         if: failure()
         run: grep -v '" [23]0' shop/shop.log | tail -50
       - name: Write the results as a PDF
         if: always()
-        run: truvd publish --pdf truvd.pdf
+        run: truvd result publish --pdf truvd.pdf
       - uses: actions/upload-artifact@v7
         if: always()
         with:
