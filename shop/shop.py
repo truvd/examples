@@ -179,6 +179,7 @@ def place_order(request):
 def save_order(buyer, wish):
     """Saves an order such as {"items": [{"product_id": 1, "count": 2}], "country": "France", "coupon": "WELCOME10"}."""
     items, country = wish.get("items") or [], wish.get("country", "France")
+    coupon = str(wish.get("coupon") or "").strip().upper()
     lines = [(product_with(item.get("product_id")), item.get("count", 1)) for item in items]
     if not lines or country not in COUNTRIES or not all(isinstance(count, int) and 1 <= count <= 20 for _, count in lines):
         return 422, {"error": "Choose 1 to 20 of something, and a country we ship to"}
@@ -187,7 +188,9 @@ def save_order(buyer, wish):
             return 404, {"error": "There is no such product"}
         if item["stock"] == 0:
             return 409, {"error": f"{item['name']} is sold out"}
-    order = {"email": buyer, "total": costs(lines, country, wish.get("coupon"))["total"], "country": country, "state": "new", "placed": now()}
+    if coupon and not percent_of(coupon):
+        return 404, {"error": "We don't know this coupon"}
+    order = {"email": buyer, "total": costs(lines, country, coupon)["total"], "country": country, "state": "new", "placed": now()}
     _, number, _ = run_sql(f"insert into orders ({', '.join(order)}) values (?, ?, ?, ?, ?)", tuple(order.values()))
     for item, count in lines:
         run_sql("insert into order_items values (?, ?, ?, ?)", (number, item["name"], count, item["price"]))

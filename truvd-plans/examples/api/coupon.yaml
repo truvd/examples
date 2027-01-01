@@ -33,6 +33,12 @@ steps:
     body: { coupon: not-a-coupon }
     expect: { status: 404 }
 
+  - name: An order with an unknown coupon is refused
+    api: POST ${API_URL}/orders
+    auth: { bearer: "${token}" }
+    body: { items: [{ product_id: 8 }], coupon: not-a-coupon }
+    expect: { status: 404, body.error: { contains: coupon } }
+
 cleanup:
   - name: Remove the coupon
     api: DELETE ${API_URL}/coupons/${coupon}
