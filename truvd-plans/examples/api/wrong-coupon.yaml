@@ -1,0 +1,19 @@
+name: The shop refuses wrong coupons
+description: One test for each row, as an account that is signed in.
+setup:
+  - use: shared/sign-in
+
+tests:
+  - name: ${problem} is refused
+    each:
+      - { problem: A coupon of 150 percent, code: BIG, percent: 150, field: percent }
+      - { problem: A coupon of 0 percent, code: ZERO, percent: 0, field: percent }
+      - { problem: Half a percent, code: HALF, percent: 0.5, field: percent }
+      - { problem: A percent in words, code: WORDS, percent: ten, field: percent }
+      - { problem: A coupon without a code, code: "", percent: 10, field: code }
+    steps:
+      - name: Make the coupon
+        api: POST ${API_URL}/coupons
+        auth: { bearer: "${token}" }
+        body: { code: "${code}", percent: "${percent}" }
+        expect: { status: 422, body.field: "${field}", body.error: { is_a: text } }

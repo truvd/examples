@@ -12,6 +12,12 @@ steps:
     expect: { status: 201 }
     save: { coupon: body.id }
 
+  - name: Nobody can make it a second time
+    api: POST ${API_URL}/coupons
+    auth: { bearer: "${token}" }
+    body: { code: "test-${random}", percent: 50 }
+    expect: { status: 409, body.field: code }
+
   - name: Put two french presses in the cart
     api: POST ${API_URL}/cart
     body: { product_id: 8, count: 2 }

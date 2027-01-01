@@ -257,8 +257,14 @@ def invoice(request, number):
 @route("POST", "/api/coupons")
 @needs_account
 def add_coupon(request):
-    code, percent = str(request.body.get("code")).upper(), request.body.get("percent")
-    _, number, _ = run_sql("insert into coupons (code, percent) values (?, ?)", (code, percent))
+    code, percent = str(request.body.get("code") or "").strip().upper(), request.body.get("percent")
+    if not code:
+        return 422, {"error": "Give the coupon a code", "field": "code"}
+    if type(percent) is not int or not 1 <= percent <= 100:
+        return 422, {"error": "Choose 1 to 100 percent", "field": "percent"}
+    _, number, added = run_sql("insert or ignore into coupons (code, percent) values (?, ?)", (code, percent))
+    if not added:
+        return 409, {"error": f"There is a coupon {code} already", "field": "code"}
     return 201, {"id": number, "code": code, "percent": percent}
 
 

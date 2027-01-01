@@ -27,7 +27,7 @@ Then read `values/save`, `values/change` and `shell/scripts`: they explain how s
 | In `examples` | Shows how to |
 |---|---|
 | `api/checks`, `api/lists` | Say what must come back, for one value or a whole list |
-| `api/wrong-input` | Do one test for each row of values |
+| `api/wrong-input`, `api/wrong-coupon` | Do one test for each row of values |
 | `api/sign-in-methods` | Sign in with a key, Basic, Digest, JWT and OAuth 2 |
 | `api/double-click` | Send the same request at the same moment |
 | `api/background-job` | Try again until something is ready |
